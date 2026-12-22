@@ -48,11 +48,11 @@ was then closed.
 
 | Capture | Evidence |
 | --- | --- |
-| [01 — Zammad ticket created](evidence/01-zammad-ticket-created.png) | Initial Zabbix alert received in Zammad |
-| [02 — Worker root cause](evidence/02-worker-root-cause.png) | systemd journal showing the configuration error and `78/CONFIG` |
-| [03 — Worker service restored](evidence/03-worker-service-restored.png) | systemd showing the worker running |
-| [04 — Zammad recovery confirmed](evidence/04-zammad-recovery-confirmed.png) | Recovery notification for Zabbix event `4359` |
-| [05 — Zammad ticket closed](evidence/05-zammad-ticket-closed.png) | Zammad ticket number and closed state |
+| [01 — Zammad ticket created](screenshots/incident-010/01-zammad-ticket-created.png) | Initial Zabbix alert received in Zammad |
+| [02 — Worker root cause](screenshots/incident-010/02-worker-root-cause.png) | systemd journal showing the configuration error and `78/CONFIG` |
+| [03 — Worker service restored](screenshots/incident-010/03-worker-service-restored.png) | systemd showing the worker running |
+| [01 — Zammad ticket created]
+| [05 — Zammad ticket closed](screenshots/incident-010/05-zammad-ticket-closed.png) | Zammad ticket number and closed state |
 
 ## Skills Demonstrated
 
