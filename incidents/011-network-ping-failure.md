@@ -1,24 +1,38 @@
-# Incident 011 — Network Ping Failure Caused by a Missing Return Route
+# Incident 011 — Network ping failure caused by a missing return route
 
-## Summary
+**Connectivity restored · Warning severity (Zabbix) · Home lab simulation**
 
-On December 23, 2026, an isolated Linux network lab on `server01` lost ICMP connectivity from `198.18.10.10` to `198.18.10.20`. The first test sent one packet and received zero replies.
+A test client on `server01` lost ICMP connectivity to its peer. I traced the failure to an incorrect IPv4 prefix on the peer, restored its return route, and verified **0% packet loss**. During a monitored replay, Zabbix raised event `4543` and Zammad received the problem notification.
 
-## Detection and ticket creation
+| Incident detail | Finding |
+| --- | --- |
+| Environment | CentOS Stream on VirtualBox |
+| Affected path | `198.18.10.10` → `198.18.10.20` on `server01` |
+| Impact | The lab client received no ICMP replies from its peer. |
+| Monitoring and ticketing | Zabbix and Zammad |
+| Scope | Simulated outage in two isolated Linux network namespaces |
 
-During a monitored replay of the failure, the Zabbix probe switched from `1` to `0`.
+## Detection
 
-![Zabbix probe reporting 0 during the connectivity failure](screenshots/incidents-011/04b-zabbix-network-probe-failed.webp)
+During the monitored replay on December 23, 2026, the Zabbix item `lab.net.ping` reported `0`. After I enabled the trigger, Zabbix raised Warning event `4543` at 18:10:13. The corresponding notification appeared in Zammad.
 
-After I enabled the network trigger, Zabbix raised Warning event `4543` at 18:10:13 on December 23, 2026. Zammad received the corresponding problem notification and created a ticket.
+![Zabbix event 4543 delivered to Zammad](screenshots/incidents-011/0-zammad-network-ticket-created.webp)
 
-![Zammad notification for Zabbix event 4543](screenshots/incidents-011/0-zammad-network-ticket-created.webp)
+![Zabbix Latest data showing the failed probe value of 0](screenshots/incidents-011/04b-zabbix-network-probe-failed.webp)
 
-## Investigation and root cause
+## Investigation
 
-![Initial ping with no replies](screenshots/incidents-011/01-network-ping-failure.png)
+### 1. Confirm the connectivity failure
 
-I checked the IPv4 addresses and route lookups in both network namespaces:
+```bash
+ip netns exec dc-net-client ping -n -c 3 -W 1 198.18.10.20
+```
+
+The initial run sent one packet, received zero replies, and reported 100% packet loss.
+
+![Initial ping from the client namespace with no replies](screenshots/incidents-011/01-network-ping-failure.png)
+
+### 2. Inspect the addressing and route in both directions
 
 ```bash
 ip -n dc-net-client -br -4 addr
@@ -27,20 +41,47 @@ ip -n dc-net-peer -br -4 addr
 ip -n dc-net-peer route get 198.18.10.10
 ```
 
-Both interfaces were up. The client had `198.18.10.10/24` and a direct route to the peer through `lab-client`. The peer had `198.18.10.20/32`, and its lookup for the client returned `RTNETLINK answers: Network is unreachable`. The peer's incorrect prefix left it without a return route to the client.
+Both interfaces were up. The client had a direct route through `lab-client`. The peer's lookup for the client returned `RTNETLINK answers: Network is unreachable`.
 
-![IPv4 prefixes and failed return-route lookup](screenshots/incidents-011/02-network-route-diagnosis.png)
+![Address prefixes and route lookups showing the missing return route](screenshots/incidents-011/02-network-route-diagnosis.png)
 
-## Resolution and verification
+## Root cause
 
-I restored the peer's address to `198.18.10.20/24` on `lab-peer`. The return route then resolved through `lab-peer` with source address `198.18.10.20`. A retest from the client sent three packets, received three replies, and showed **0% packet loss**.
+The peer used `198.18.10.20/32` while the client used `198.18.10.10/24`. Without a separate route to the client, the peer's `/32` left it without a path for ICMP replies.
+
+## Resolution
+
+I restored the peer's intended prefix on `lab-peer`.
+
+```bash
+ip -n dc-net-peer addr del 198.18.10.20/32 dev lab-peer
+ip -n dc-net-peer addr add 198.18.10.20/24 dev lab-peer
+```
+
+## Recovery verification
+
+### Return route and ICMP response
+
+```bash
+ip -n dc-net-peer route get 198.18.10.10
+ip netns exec dc-net-client ping -n -c 3 -W 1 198.18.10.20
+```
+
+The peer selected `lab-peer` with source address `198.18.10.20`. The client received three replies from three packets sent, with **0% packet loss**.
 
 ![Restored return route and three successful ping replies](screenshots/incidents-011/03-network-ping-restored.webp)
 
-## Monitoring verification
+### Monitoring and closure
 
-I configured the Zabbix agent item `lab.net.ping` to test connectivity from the client namespace. I resolved a collection error by granting the agent passwordless sudo for the specific probe script without arguments. Zabbix then recorded `1` with connectivity and `0` when I reproduced the failure.
+I configured the Zabbix agent item to run the probe from the client namespace. I resolved a collection error by allowing the agent to execute only the probe script without arguments through passwordless sudo. Zabbix recorded `1` on the repaired network before the monitored replay. The recovery notification and ticket closure for event `4543` remain pending verification.
 
-![Zabbix probe reporting 1 before the monitored replay](screenshots/incidents-011/04-zabbix-network-probe-working.webp)
+![Zabbix showing a successful probe value of 1 before the monitored replay](screenshots/incidents-011/04-zabbix-network-probe-working.webp)
 
-Recovery notification and ticket closure for this event are pending verification.
+## Recommended preventive measures
+
+- **Validate both ends after an address change.** Check the intended prefix and run route lookups in both directions.
+- **Test from the affected client.** Run an end-to-end probe and confirm that the monitoring trigger is enabled.
+
+## Lessons learned
+
+The failed ping established the symptom. The route lookups identified the missing return path. A successful route lookup and three ICMP replies verified the fix.
