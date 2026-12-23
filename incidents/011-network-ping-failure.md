@@ -27,15 +27,13 @@ I configured the Zabbix agent item `lab.net.ping` to test connectivity from the 
 
 After I enabled the network trigger, Zabbix raised Warning event `4543` at 18:10:13 on December 23, 2026. Zammad received the corresponding problem notification and created a ticket. Recovery notification and ticket closure for this event are pending verification.
 
-## Evidence filenames
-
-The screenshots are intended for `screenshots/incidents-011/`.
+## Evidence
 
 | Filename | Evidence |
 | --- | --- |
-| `0-zammad-network-ticket-created.webp` | Zammad problem notification for Zabbix event 4543 |
-| `01-network-ping-failure.png` | Initial ping failure |
-| `02-network-route-diagnosis.png` | Address prefixes and missing return route |
-| `03-network-ping-restored.webp` | Restored return route and three successful replies |
-| `04-zabbix-network-probe-working.webp` | Zabbix value of 1 |
-| `04b-zabbix-network-probe-failed.webp` | Zabbix value of 0 |
+| [0-zammad-network-ticket-created.webp](screenshots/incidents-011/0-zammad-network-ticket-created.webp) | Zammad problem notification for Zabbix event 4543 |
+| [01-network-ping-failure.png](screenshots/incidents-011/01-network-ping-failure.png) | Initial ping failure |
+| [02-network-route-diagnosis.png](screenshots/incidents-011/02-network-route-diagnosis.png) | Address prefixes and missing return route |
+| [03-network-ping-restored.webp](screenshots/incidents-011/03-network-ping-restored.webp) | Restored return route and three successful replies |
+| [04-zabbix-network-probe-working.webp](screenshots/incidents-011/04-zabbix-network-probe-working.webp) | Zabbix value of 1 |
+| [04b-zabbix-network-probe-failed.webp](screenshots/incidents-011/04b-zabbix-network-probe-failed.webp) | Zabbix value of 0 |
