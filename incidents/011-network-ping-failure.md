@@ -29,6 +29,8 @@ After I enabled the network trigger, Zabbix raised Warning event `4543` at 18:10
 
 ## Evidence
 
+![Zammad ticket creation for Zabbix event 4543](screenshots/incidents-011/0-zammad-network-ticket-created.webp)
+
 | Filename | Evidence |
 | --- | --- |
 | [0-zammad-network-ticket-created.webp](screenshots/incidents-011/0-zammad-network-ticket-created.webp) | Zammad problem notification for Zabbix event 4543 |
